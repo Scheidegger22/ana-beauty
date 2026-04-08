@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#ff6b9d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>ANA - Agenda & Caixa</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <h1>ANA Beauty</h1>
+            <p class="date" id="currentDate"></p>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="agenda">Agenda</button>
+            <button class="tab-btn" data-tab="caixa">Caixa</button>
+            <button class="tab-btn" data-tab="balanco">Balanço</button>
+            <button class="tab-btn" data-tab="clientes">Clientes</button>
+        </nav>
+
+        <!-- Tab Contents -->
+        <main class="tab-content">
+            <!-- Agenda Tab -->
+            <section id="agenda" class="tab-pane active">
+                <div class="section-header">
+                    <h2>Agenda de Hoje</h2>
+                    <button class="btn-primary" onclick="app.addAgendamento()">+ Novo</button>
+                </div>
+                <div class="agenda-list" id="agendaList"></div>
+            </section>
+
+            <!-- Caixa Tab -->
+            <section id="caixa" class="tab-pane">
+                <div class="caixa-summary">
+                    <div class="summary-card">
+                        <span class="label">Total Dia</span>
+                        <span class="value" id="totalDia">R$ 0,00</span>
+                    </div>
+                    <div class="summary-card">
+                        <span class="label">Recebido</span>
+                        <span class="value positive" id="recebido">R$ 0,00</span>
+                    </div>
+                    <div class="summary-card">
+                        <span class="label">Pendente</span>
+                        <span class="value pending" id="pendente">R$ 0,00</span>
+                    </div>
+                </div>
+                <div class="section-header">
+                    <h2>Atendimentos de Hoje</h2>
+                </div>
+                <div class="caixa-list" id="caixaList"></div>
+            </section>
+
+            <!-- Balanço Tab -->
+            <section id="balanco" class="tab-pane">
+                <div class="period-selector">
+                    <button class="period-btn active" data-period="semana">Semana</button>
+                    <button class="period-btn" data-period="mes">Mês</button>
+                </div>
+                <div class="balanco-stats">
+                    <div class="stat-card">
+                        <span class="label">Faturamento</span>
+                        <span class="value" id="faturamento">R$ 0,00</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="label">Clientes Atendidos</span>
+                        <span class="value" id="clientesAtendidos">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="label">Ticket Médio</span>
+                        <span class="value" id="ticketMedio">R$ 0,00</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>Evolução</h3>
+                    <canvas id="grafico"></canvas>
+                </div>
+            </section>
+
+            <!-- Clientes Tab -->
+            <section id="clientes" class="tab-pane">
+                <div class="section-header">
+                    <h2>Lista de Clientes</h2>
+                    <button class="btn-primary" onclick="app.addCliente()">+ Cliente</button>
+                </div>
+                <div class="clientes-list" id="clientesList"></div>
+                <div style="margin-top: 20px; text-align: center;">
+                    <button class="btn-secondary" style="background: #dc3545; color: white;" onclick="app.limparTudo()">🗑️ Limpar Tudo</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal para Agendamento -->
+    <div class="modal" id="agendamentoModal">
+        <div class="modal-content">
+            <h3>Novo Agendamento</h3>
+            <form id="agendamentoForm">
+                <div class="form-group">
+                    <label>Cliente</label>
+                    <select id="clienteSelect" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Data e Hora</label>
+                    <input type="datetime-local" id="agendamentoData" required>
+                </div>
+                <div class="form-group">
+                    <label>Serviço</label>
+                    <input type="text" id="servico" placeholder="Ex: Design de sobrancelhas" required>
+                </div>
+                <div class="form-group">
+                    <label>Valor (R$)</label>
+                    <input type="number" id="valor" step="0.01" min="0" placeholder="0,00" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="app.closeModal('agendamentoModal')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Cliente -->
+    <div class="modal" id="clienteModal">
+        <div class="modal-content">
+            <h3>Novo Cliente</h3>
+            <form id="clienteForm">
+                <div class="form-group">
+                    <label>Nome</label>
+                    <input type="text" id="clienteNome" required>
+                </div>
+                <div class="form-group">
+                    <label>Telefone (WhatsApp)</label>
+                    <input type="tel" id="clienteTelefone" placeholder="(00) 99999-9999">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="app.closeModal('clienteModal')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Finalizar Atendimento -->
+    <div class="modal" id="finalizarModal">
+        <div class="modal-content">
+            <h3>Finalizar Atendimento</h3>
+            <div id="finalizarInfo"></div>
+            <form id="finalizarForm">
+                <input type="hidden" id="finalizarId">
+                <div class="form-group">
+                    <label>Forma de Pagamento</label>
+                    <select id="formaPagamento" required>
+                        <option value="avista">Pago na hora (à vista)</option>
+                        <option value="pendente">Ficar para pagar depois</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="app.closeModal('finalizarModal')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js');
+        }
+    </script>
+</body>
+</html>

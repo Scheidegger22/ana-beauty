@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Ícones ANA</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 { color: #ff6b9d; }
+        .icon-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+        .icon-box {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .icon-preview {
+            display: block;
+            margin: 10px auto;
+            border-radius: 20px;
+        }
+        canvas { display: none; }
+        .info {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #ff6b9d;
+        }
+        button {
+            background: #ff6b9d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 5px;
+        }
+        button:hover { background: #e55a8a; }
+    </style>
+</head>
+<body>
+    <h1>🎨 Gerador de Ícones - ANA Beauty</h1>
+    <div class="info">
+        <strong>Instruções:</strong><br>
+        1. Clique nos botões para baixar os ícones nos tamanhos correto<br>
+        2. Salve os arquivos como <code>icon-192.png</code> e <code>icon-512.png</code><br>
+        3. Coloque na mesma pasta do <code>index.html</code>
+    </div>
+
+    <div class="icon-container">
+        <div class="icon-box">
+            <h3>192x192</h3>
+            <canvas id="canvas192" width="192" height="192"></canvas>
+            <canvas class="icon-preview" id="preview192" width="100" height="100"></canvas>
+            <br>
+            <button onclick="downloadIcon(192)">📥 Baixar</button>
+        </div>
+        <div class="icon-box">
+            <h3>512x512</h3>
+            <canvas id="canvas512" width="512" height="512"></canvas>
+            <canvas class="icon-preview" id="preview512" width="150" height="150"></canvas>
+            <br>
+            <button onclick="downloadIcon(512)">📥 Baixar</button>
+        </div>
+    </div>
+
+    <button onclick="downloadBoth()">📥 Baixar Ambos</button>
+
+    <script>
+        function drawIcon(size) {
+            const canvas = document.getElementById(`canvas${size}`);
+            const ctx = canvas.getContext('2d');
+
+            // Fundo gradiente
+            const gradient = ctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, '#ff6b9d');
+            gradient.addColorStop(1, '#6b5b95');
+
+            // Retângulo arredondado
+            const radius = size * 0.195;
+            ctx.beginPath();
+            ctx.moveTo(radius, 0);
+            ctx.lineTo(size - radius, 0);
+            ctx.quadraticCurveTo(size, 0, size, radius);
+            ctx.lineTo(size, size - radius);
+            ctx.quadraticCurveTo(size, size, size - radius, size);
+            ctx.lineTo(radius, size);
+            ctx.quadraticCurveTo(0, size, 0, size - radius);
+            ctx.lineTo(0, radius);
+            ctx.quadraticCurveTo(0, 0, radius, 0);
+            ctx.closePath();
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Letra A
+            ctx.fillStyle = 'white';
+            ctx.font = `bold ${size * 0.39}px Arial, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('A', size / 2, size * 0.585); // 0.585 para posicionar bem
+
+            // Círculo decorativo
+            ctx.beginPath();
+            ctx.arc(size / 2, size * 0.78, size * 0.0588, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.fill();
+
+            // Ondas
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+            ctx.lineWidth = size * 0.049;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(size * 0.195, size * 0.293);
+            ctx.quadraticCurveTo(size * 0.352, size * 0.195, size / 2, size * 0.293);
+            ctx.quadraticCurveTo(size * 0.648, size * 0.391, size * 0.805, size * 0.293);
+            ctx.stroke();
+
+            // Copiar para preview
+            const preview = document.getElementById(`preview${size}`);
+            const previewCtx = preview.getContext('2d');
+            previewCtx.drawImage(canvas, 0, 0, size, size, 0, 0, 150, 150);
+        }
+
+        function downloadIcon(size) {
+            const canvas = document.getElementById(`canvas${size}`);
+            const link = document.createElement('a');
+            link.download = `icon-${size}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function downloadBoth() {
+            downloadIcon(192);
+            setTimeout(() => downloadIcon(512), 500);
+        }
+
+        // Desenhar ícones ao carregar
+        window.onload = () => {
+            drawIcon(192);
+            drawIcon(512);
+        };
+    </script>
+</body>
+</html>
