@@ -135,11 +135,11 @@ const app = {
             btn.addEventListener('click', () => this.switchPeriod(btn.dataset.period));
         });
 
-        // Close modals on outside click
-        document.querySelectorAll('.modal').forEach(modal => {
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) modal.classList.remove('active');
-            });
+        // Redimensionar gráfico quando a janela for redimensionada
+        window.addEventListener('resize', () => {
+            if (document.getElementById('balanco').classList.contains('active')) {
+                this.renderBalanco();
+            }
         });
     },
 
@@ -378,29 +378,42 @@ const app = {
     drawChart(data) {
         const canvas = document.getElementById('grafico');
         const ctx = canvas.getContext('2d');
-        const width = canvas.width = canvas.offsetWidth;
-        const height = canvas.height = canvas.offsetHeight;
 
-        ctx.clearRect(0, 0, width, height);
+        // Obter dimensões reais do container considerando device pixel ratio
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+
+        // Definir dimensões do canvas considerando alta resolução
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+
+        // Escalar o contexto para que o desenho seja feito na escala correta
+        ctx.scale(dpr, dpr);
+
+        // Definir dimensões CSS para manter o tamanho visual
+        canvas.style.width = rect.width + 'px';
+        canvas.style.height = rect.height + 'px';
+
+        ctx.clearRect(0, 0, rect.width, rect.height);
 
         if (data.length === 0 || data.every(d => d.faturamento === 0)) {
             ctx.fillStyle = '#999';
             ctx.font = '14px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('Sem dados para exibir', width / 2, height / 2);
+            ctx.fillText('Sem dados para exibir', rect.width / 2, rect.height / 2);
             return;
         }
 
         const maxValue = Math.max(...data.map(d => d.faturamento)) || 1;
         const padding = 40;
-        const chartWidth = width - padding * 2;
-        const chartHeight = height - padding * 2;
+        const chartWidth = rect.width - padding * 2;
+        const chartHeight = rect.height - padding * 2;
         const barWidth = chartWidth / data.length - 4;
 
         data.forEach((d, i) => {
             const x = padding + i * (chartWidth / data.length) + 2;
             const barHeight = (d.faturamento / maxValue) * chartHeight;
-            const y = height - padding - barHeight;
+            const y = rect.height - padding - barHeight;
 
             ctx.fillStyle = '#4CAF50';
             ctx.fillRect(x, y, barWidth, barHeight);
@@ -410,7 +423,7 @@ const app = {
             ctx.textAlign = 'center';
             ctx.fillText(`R$ ${this.formatMoney(d.faturamento)}`, x + barWidth / 2, y - 5);
 
-            ctx.fillText(d.data.split('-').slice(1).join('/'), x + barWidth / 2, height - padding + 15);
+            ctx.fillText(d.data.split('-').slice(1).join('/'), x + barWidth / 2, rect.height - padding + 15);
         });
     },
 

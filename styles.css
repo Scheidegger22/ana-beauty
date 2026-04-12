@@ -508,6 +508,8 @@ body.locked .modal.active {
     height: 200px;
     border: 1px solid var(--border);
     border-radius: 8px;
+    max-width: 100%;
+    display: block;
 }
 
 /* Clientes Tab */
@@ -643,6 +645,14 @@ body.locked .modal.active {
 @media (max-width: 600px) {
     .caixa-summary {
         grid-template-columns: 1fr;
+    }
+
+    #grafico {
+        height: 180px;
+    }
+
+    .chart-container {
+        padding: 12px;
     }
 
     .tab-btn {
