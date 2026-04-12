@@ -370,56 +370,6 @@ const app = {
         document.getElementById('faturamento').textContent = `R$ ${this.formatMoney(totalFaturamento)}`;
         document.getElementById('clientesAtendidos').textContent = clientesAtendidos;
         document.getElementById('ticketMedio').textContent = `R$ ${this.formatMoney(ticketMedio)}`;
-
-        requestAnimationFrame(() => this.drawChart(data));
-    },
-
-    // Gráfico
-    drawChart(data) {
-        const canvas = document.getElementById('grafico');
-        if (!canvas) return;
-
-        const ctx = canvas.getContext('2d');
-        const width = Math.max(1, canvas.clientWidth || canvas.offsetWidth || 300);
-        const height = Math.max(1, canvas.clientHeight || canvas.offsetHeight || 200);
-
-        canvas.width = width;
-        canvas.height = height;
-        canvas.style.width = width + 'px';
-        canvas.style.height = height + 'px';
-
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, width, height);
-
-        if (data.length === 0 || data.every(d => d.faturamento === 0)) {
-            ctx.fillStyle = '#999';
-            ctx.font = '14px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('Sem dados para exibir', width / 2, height / 2);
-            return;
-        }
-
-        const maxValue = Math.max(...data.map(d => d.faturamento)) || 1;
-        const padding = 40;
-        const chartWidth = width - padding * 2;
-        const chartHeight = height - padding * 2;
-        const barWidth = chartWidth / data.length - 4;
-
-        data.forEach((d, i) => {
-            const x = padding + i * (chartWidth / data.length) + 2;
-            const barHeight = (d.faturamento / maxValue) * chartHeight;
-            const y = height - padding - barHeight;
-
-            ctx.fillStyle = '#4CAF50';
-            ctx.fillRect(x, y, barWidth, barHeight);
-
-            ctx.fillStyle = '#333';
-            ctx.font = '12px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(`R$ ${this.formatMoney(d.faturamento)}`, x + barWidth / 2, y - 5);
-
-            ctx.fillText(d.data.split('-').slice(1).join('/'), x + barWidth / 2, height - padding + 15);
-        });
     },
 
     // Formatações
