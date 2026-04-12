@@ -1,6 +1,10 @@
 // ANA Beauty - Agenda e Controle de Caixa
 // Design de Sobrancelhas App
 
+let pendingNotifications = 0;
+let dailyNotifications = 0;
+const MAX_NOTIFICATIONS_PER_DAY = 50;
+
 const app = {
     // Dados
     clientes: [],
@@ -9,14 +13,18 @@ const app = {
     // Controle de edição
     agendamentoEditandoId: null,
     clienteEditandoId: null,
+    // Data selecionada na agenda (YYYY-MM-DD)
+    agendaDataSelecionada: null,
 
     // Inicialização
     init() {
         this.loadData();
         this.setupEventListeners();
         this.updateDate();
+        this.agendaDataSelecionada = new Date().toISOString().split('T')[0]; // hoje
         this.render();
     },
+
 
     // Carregar dados do localStorage
     loadData() {
@@ -88,21 +96,47 @@ const app = {
         this.renderBalanco();
     },
 
+    // Retorna data no formato YYYY-MM-DD
+    getDataSelecionada() {
+        return this.agendaDataSelecionada;
+    },
+
     // Agenda
     renderAgenda() {
-        const hoje = new Date().toISOString().split('T')[0];
-        const agendamentosHoje = this.agendamentos
-            .filter(a => a.data.startsWith(hoje) && !a.concluido)
+        const dataSel = this.agendaDataSelecionada;
+        const agendamentosDia = this.agendamentos
+            .filter(a => a.data.startsWith(dataSel) && !a.concluido)
             .sort((a, b) => new Date(a.data) - new Date(b.data));
+
+        // Atualizar título da agenda
+        const dataObj = new Date(dataSel + 'T00:00:00');
+        const hoje = new Date();
+        hoje.setHours(0,0,0,0);
+        const amanha = new Date(hoje);
+        amanha.setDate(hoje.getDate() + 1);
+        const ontem = new Date(hoje);
+        ontem.setDate(hoje.getDate() - 1);
+
+        let titulo = 'Agenda de ';
+        if (dataSel === hoje.toISOString().split('T')[0]) {
+            titulo += 'Hoje';
+        } else if (dataSel === amanha.toISOString().split('T')[0]) {
+            titulo += 'Amanhã';
+        } else if (dataSel === ontem.toISOString().split('T')[0]) {
+            titulo += 'Ontem';
+        } else {
+            titulo += dataObj.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+        }
+        document.getElementById('agendaTitle').textContent = titulo;
 
         const container = document.getElementById('agendaList');
 
-        if (agendamentosHoje.length === 0) {
-            container.innerHTML = '<div class="empty-state"><p>Nenhum agendamento para hoje</p><button class="btn-primary" onclick="app.addAgendamento()">Agendar Cliente</button></div>';
+        if (agendamentosDia.length === 0) {
+            container.innerHTML = `<div class="empty-state"><p>Nenhum agendamento para ${titulo.replace('Agenda de ', '')}</p><button class="btn-primary" onclick="app.addAgendamento()">Agendar Cliente</button></div>`;
             return;
         }
 
-        container.innerHTML = agendamentosHoje.map(ag => {
+        container.innerHTML = agendamentosDia.map(ag => {
             const cliente = this.clientes.find(c => c.id === ag.clienteId);
             return `
                 <div class="agenda-item">
@@ -110,7 +144,7 @@ const app = {
                         <span class="agenda-cliente">${cliente ? cliente.nome : 'Cliente não encontrado'}</span>
                         <span class="agenda-time">${this.formatTime(ag.data)}</span>
                     </div>
-                    <div class="agenda-servico">${ag.servico} - R$ ${this.formatMoney(ag.valor)}</div>
+                    <div class="agenda-servico">${ag.servico} ${ag.categoria ? `(${ag.categoria})` : ''} - R$ ${this.formatMoney(ag.valor)}</div>
                     <div class="agenda-actions">
                         <button class="btn-small btn-completar" onclick="app.finalizarAtendimento('${ag.id}')">Finalizar</button>
                         <button class="btn-small btn-secondary" onclick="app.editarAgendamento('${ag.id}')">Editar</button>
@@ -123,11 +157,32 @@ const app = {
 
     // Caixa
     renderCaixa() {
-        const hoje = new Date().toISOString().split('T')[0];
-        const agendamentosHoje = this.agendamentos.filter(a => a.data.startsWith(hoje));
+        const dataSel = this.agendaDataSelecionada;
+        const agendamentosDia = this.agendamentos.filter(a => a.data.startsWith(dataSel));
 
-        const totalDia = agendamentosHoje.reduce((sum, a) => sum + a.valor, 0);
-        const recebido = agendamentosHoje.filter(a => a.pago === true).reduce((sum, a) => sum + a.valor, 0);
+        // Título do dia
+        const dataObj = new Date(dataSel + 'T00:00:00');
+        const hoje = new Date();
+        hoje.setHours(0,0,0,0);
+        const amanha = new Date(hoje);
+        amanha.setDate(hoje.getDate() + 1);
+        const ontem = new Date(hoje);
+        ontem.setDate(hoje.getDate() - 1);
+
+        let tituloCaixa = 'Atendimentos do ';
+        if (dataSel === hoje.toISOString().split('T')[0]) {
+            tituloCaixa += 'Dia';
+        } else if (dataSel === amanha.toISOString().split('T')[0]) {
+            tituloCaixa += 'Amanhã';
+        } else if (dataSel === ontem.toISOString().split('T')[0]) {
+            tituloCaixa += 'Ontem';
+        } else {
+            tituloCaixa += dataObj.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+        }
+        document.getElementById('caixaTitle').textContent = tituloCaixa;
+
+        const totalDia = agendamentosDia.reduce((sum, a) => sum + a.valor, 0);
+        const recebido = agendamentosDia.filter(a => a.pago === true).reduce((sum, a) => sum + a.valor, 0);
         const pendente = totalDia - recebido;
 
         document.getElementById('totalDia').textContent = `R$ ${this.formatMoney(totalDia)}`;
@@ -136,12 +191,12 @@ const app = {
 
         // Lista
         const container = document.getElementById('caixaList');
-        if (agendamentosHoje.length === 0) {
-            container.innerHTML = '<div class="empty-state"><p>Nenhum atendimento hoje</p></div>';
+        if (agendamentosDia.length === 0) {
+            container.innerHTML = `<div class="empty-state"><p>Nenhum atendimento ${tituloCaixa.replace('Atendimentos do ', '').toLowerCase()}</p></div>`;
             return;
         }
 
-        container.innerHTML = agendamentosHoje.map(ag => {
+        container.innerHTML = agendamentosDia.map(ag => {
             const cliente = this.clientes.find(c => c.id === ag.clienteId);
             const status = ag.concluido ? (ag.pago ? 'pago' : 'pendente') : 'agendado';
             return `
@@ -150,7 +205,7 @@ const app = {
                         <span class="agenda-cliente">${cliente ? cliente.nome : 'Cliente'}</span>
                         <span class="agenda-time">${this.formatTime(ag.data)}</span>
                     </div>
-                    <div class="agenda-servico">${ag.servico} - R$ ${this.formatMoney(ag.valor)}</div>
+                    <div class="agenda-servico">${ag.servico} ${ag.categoria ? `(${ag.categoria})` : ''} - R$ ${this.formatMoney(ag.valor)}</div>
                     ${ag.concluido ? `<span class="status-badge status-${status}">${status === 'pago' ? 'Pago' : 'Pendente'}</span>` : ''}
                     ${ag.concluido && !ag.pago ? `<div style="margin-top: 10px;"><button class="btn-small btn-completar" onclick="app.marcarComoPago('${ag.id}')">✅ Marcar como Pago</button></div>` : ''}
                 </div>
@@ -391,6 +446,7 @@ const app = {
         document.getElementById('clienteSelect').value = ag.clienteId;
         document.getElementById('agendamentoData').value = ag.data;
         document.getElementById('servico').value = ag.servico;
+        document.getElementById('categoria').value = ag.categoria || '';
         document.getElementById('valor').value = ag.valor;
 
         document.getElementById('agendamentoModal').classList.add('active');
@@ -427,6 +483,7 @@ const app = {
                 ag.clienteId = clienteId;
                 ag.data = data;
                 ag.servico = servico;
+                ag.categoria = document.getElementById('categoria').value;
                 ag.valor = valor;
             }
         } else {
@@ -436,6 +493,7 @@ const app = {
                 clienteId,
                 data,
                 servico,
+                categoria: document.getElementById('categoria').value,
                 valor,
                 pago: false,
                 concluido: false,
@@ -446,6 +504,14 @@ const app = {
         this.saveData();
         this.render();
         this.closeModal('agendamentoModal');
+
+        // Agendar notificações para o agendamento (novo ou editado)
+        const agendamento = this.agendamentos.find(a => a.id === (this.agendamentoEditandoId || Date.now().toString()));
+        if (agendamento) {
+            setTimeout(() => {
+    this.scheduleNewAppointmentNotifications(agendamento);
+}, 1000);
+        }
     },
 
     // Finalizar atendimento
@@ -515,6 +581,52 @@ const app = {
     // Utilitários
     closeModal(modalId) {
         document.getElementById(modalId).classList.remove('active');
+    },
+
+    // Navegação da Agenda
+    agendaHoje() {
+        this.agendaDataSelecionada = new Date().toISOString().split('T')[0];
+        this.renderAgenda();
+        this.renderCaixa();
+    },
+
+    agendaDiaAnterior() {
+        const data = new Date(this.agendaDataSelecionada + 'T00:00:00');
+        data.setDate(data.getDate() - 1);
+        this.agendaDataSelecionada = data.toISOString().split('T')[0];
+        this.renderAgenda();
+        this.renderCaixa();
+    },
+
+    agendaDiaSeguinte() {
+        const data = new Date(this.agendaDataSelecionada + 'T00:00:00');
+        data.setDate(data.getDate() + 1);
+        this.agendaDataSelecionada = data.toISOString().split('T')[0];
+        this.renderAgenda();
+        this.renderCaixa();
+    },
+
+    // Navegação da Caixa (compartilha mesma data da agenda)
+    caixaHoje() {
+        this.agendaDataSelecionada = new Date().toISOString().split('T')[0];
+        this.renderCaixa();
+        this.renderAgenda();
+    },
+
+    caixaDiaAnterior() {
+        const data = new Date(this.agendaDataSelecionada + 'T00:00:00');
+        data.setDate(data.getDate() - 1);
+        this.agendaDataSelecionada = data.toISOString().split('T')[0];
+        this.renderCaixa();
+        this.renderAgenda();
+    },
+
+    caixaDiaSeguinte() {
+        const data = new Date(this.agendaDataSelecionada + 'T00:00:00');
+        data.setDate(data.getDate() + 1);
+        this.agendaDataSelecionada = data.toISOString().split('T')[0];
+        this.renderCaixa();
+        this.renderAgenda();
     },
 
     switchPeriod(period) {

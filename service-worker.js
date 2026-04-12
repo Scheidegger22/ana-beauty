@@ -1,4 +1,7 @@
 const CACHE_NAME = 'ana-beauty-v1';
+let pendingNotifications = 0;
+let dailyNotifications = 0;
+const MAX_NOTIFICATIONS_PER_DAY = 50;
 const FILES_TO_CACHE = [
     './',
     'index.html',
@@ -25,6 +28,38 @@ self.addEventListener('fetch', (event) => {
                     return caches.match('./index.html');
                 });
             })
+    );
+});
+
+// Notificações push com throttle
+self.addEventListener('push', (event) => {
+    // Adiciona 200ms de delay entre notificações
+    setTimeout(() => {
+        const data = event.data.json();
+        self.registration.showNotification(data.title, {
+            body: data.body,
+            icon: 'icon-192.png',
+            badge: 'icon-192.png',
+            vibrate: [200, 100, 200],
+            tag: data.tag,
+            data: {
+                url: data.url || './index.html'
+            }
+        });
+    }, 200);
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    event.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
+            for (const client of windowClients) {
+                if (client.url.includes('index.html') || client.url.endsWith('/')) {
+                    return client.focus();
+                }
+            }
+            return clients.openWindow('./index.html');
+        })
     );
 });
 

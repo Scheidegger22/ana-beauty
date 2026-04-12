@@ -15,7 +15,13 @@
     <div class="app-container">
         <!-- Header -->
         <header class="header">
-            <h1>ANA Beauty</h1>
+            <div class="header-top">
+                <h1>ANA Beauty</h1>
+                <div class="header-actions">
+                    <button class="icon-btn" id="themeToggleBtn" onclick="app.toggleTheme()" aria-label="Alternar tema">🌙</button>
+                    <button class="icon-btn" id="authBtn" onclick="app.handleAuthClick()" aria-label="Login">🔒</button>
+                </div>
+            </div>
             <p class="date" id="currentDate"></p>
         </header>
 
@@ -32,14 +38,28 @@
             <!-- Agenda Tab -->
             <section id="agenda" class="tab-pane active">
                 <div class="section-header">
-                    <h2>Agenda de Hoje</h2>
+                    <h2 id="agendaTitle">Agenda de Hoje</h2>
                     <button class="btn-primary" onclick="app.addAgendamento()">+ Novo</button>
+                </div>
+                <div class="agenda-nav" style="display:flex; justify-content:center; gap:10px; margin-bottom:20px; align-items:center;">
+                    <button class="btn-secondary" onclick="app.agendaDiaAnterior()">◀ Anterior</button>
+                    <button class="btn-secondary" onclick="app.agendaHoje()">Hoje</button>
+                    <button class="btn-secondary" onclick="app.agendaDiaSeguinte()">Seguinte ▶</button>
+                </div>
+                <div class="agenda-filter">
+                    <label for="agendaDatePicker">Filtrar data:</label>
+                    <input type="date" id="agendaDatePicker">
                 </div>
                 <div class="agenda-list" id="agendaList"></div>
             </section>
 
             <!-- Caixa Tab -->
             <section id="caixa" class="tab-pane">
+                <div class="agenda-nav" style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; align-items:center;">
+                    <button class="btn-secondary" onclick="app.caixaDiaAnterior()">◀ Anterior</button>
+                    <button class="btn-secondary" onclick="app.caixaHoje()">Hoje</button>
+                    <button class="btn-secondary" onclick="app.caixaDiaSeguinte()">Seguinte ▶</button>
+                </div>
                 <div class="caixa-summary">
                     <div class="summary-card">
                         <span class="label">Total Dia</span>
@@ -55,7 +75,7 @@
                     </div>
                 </div>
                 <div class="section-header">
-                    <h2>Atendimentos de Hoje</h2>
+                    <h2 id="caixaTitle">Atendimentos do Dia</h2>
                 </div>
                 <div class="caixa-list" id="caixaList"></div>
             </section>
@@ -93,9 +113,12 @@
                     <button class="btn-primary" onclick="app.addCliente()">+ Cliente</button>
                 </div>
                 <div class="clientes-list" id="clientesList"></div>
-                <div style="margin-top: 20px; text-align: center;">
+                <div class="backup-actions">
+                    <button class="btn-secondary" onclick="app.exportData()">📤 Exportar dados</button>
+                    <button class="btn-secondary" onclick="app.openImportDialog()">📥 Importar dados</button>
                     <button class="btn-secondary" style="background: #dc3545; color: white;" onclick="app.limparTudo()">🗑️ Limpar Tudo</button>
                 </div>
+                <input type="file" id="importDataFile" accept="application/json" style="display:none" />
             </section>
         </main>
     </div>
@@ -116,6 +139,17 @@
                 <div class="form-group">
                     <label>Serviço</label>
                     <input type="text" id="servico" placeholder="Ex: Design de sobrancelhas" required>
+                </div>
+                <div class="form-group">
+                    <label>Categoria</label>
+                    <select id="categoria" required>
+                        <option value="">Selecione uma categoria</option>
+                        <option value="henna">Henna</option>
+                        <option value="limpeza">Limpeza de pele</option>
+                        <option value="micropigmentacao">Micropigmentação</option>
+                        <option value="sobrancelhas">Design de sobrancelhas</option>
+                        <option value="outro">Outro</option>
+                    </select>
                 </div>
                 <div class="form-group">
                     <label>Valor (R$)</label>
@@ -172,8 +206,26 @@
         </div>
     </div>
 
+    <!-- Modal para Login/Senha -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <h3 id="loginModalTitle">Entrar</h3>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label id="loginLabel">Senha</label>
+                    <input type="password" id="loginSenha" required autocomplete="current-password">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" id="loginCancelBtn" onclick="app.closeModal('loginModal')">Cancelar</button>
+                    <button type="submit" class="btn-primary" id="loginSubmitBtn">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script src="app.js"></script>
     <script>
+        document.getElementById('importDataFile').addEventListener('change', (event) => app.handleImportFile(event));
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('service-worker.js');
         }

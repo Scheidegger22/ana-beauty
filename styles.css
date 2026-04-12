@@ -13,6 +13,15 @@
     --shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
+body.dark {
+    --background: #121214;
+    --surface: #1d1f25;
+    --text: #e6e8eb;
+    --text-light: #a0a4af;
+    --border: #2b2f3a;
+    --shadow: 0 2px 12px rgba(0,0,0,0.35);
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -114,6 +123,48 @@ body {
     margin-bottom: 20px;
 }
 
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.icon-btn {
+    border: none;
+    background: rgba(255,255,255,0.15);
+    color: white;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background 0.2s;
+}
+
+.icon-btn:hover {
+    background: rgba(255,255,255,0.25);
+}
+
+body.locked .app-container {
+    pointer-events: none;
+    user-select: none;
+    filter: blur(2px);
+}
+
+body.locked .modal.active {
+    display: flex;
+}
+
 .section-header h2 {
     font-size: 1.2rem;
     color: var(--text);
@@ -141,11 +192,69 @@ body {
     background: var(--border);
     color: var(--text);
     border: none;
-    padding: 12px 24px;
-    border-radius: 25px;
+    padding: 10px 20px;
+    border-radius: 20px;
     font-weight: 600;
     cursor: pointer;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+}
+
+.btn-secondary:hover {
+    background: var(--primary);
+    color: white;
+}
+
+.btn-secondary.active {
+    background: var(--primary);
+    color: white;
+}
+
+/* Agenda Navigation */
+.agenda-nav .btn-secondary {
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    min-width: 70px;
+}
+
+.agenda-nav .btn-secondary.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.agenda-filter {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.agenda-filter label {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.agenda-filter input {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+}
+
+.backup-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.backup-actions .btn-secondary {
+    min-width: 140px;
 }
 
 /* Agenda Styles */
@@ -204,6 +313,11 @@ body {
     border: none;
     font-weight: 600;
     cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-small:hover {
+    transform: translateY(-1px);
 }
 
 .btn-completar {
