@@ -40,7 +40,11 @@
 
                 <div class="agenda-filter">
                     <label for="agendaDatePicker">Filtrar data:</label>
-                    <input type="date" id="agendaDatePicker">
+                    <div class="date-navigation">
+                        <button type="button" class="nav-btn" id="agendaPrevDay">‹</button>
+                        <input type="date" id="agendaDatePicker">
+                        <button type="button" class="nav-btn" id="agendaNextDay">›</button>
+                    </div>
                 </div>
                 <div class="agenda-list" id="agendaList"></div>
             </section>
@@ -60,6 +64,14 @@
                     <div class="summary-card">
                         <span class="label">Pendente</span>
                         <span class="value pending" id="pendente">R$ 0,00</span>
+                    </div>
+                </div>
+                <div class="caixa-controls">
+                    <label for="caixaDatePicker">Filtrar data:</label>
+                    <div class="date-navigation">
+                        <button type="button" class="nav-btn" id="caixaPrevDay">‹</button>
+                        <input type="date" id="caixaDatePicker">
+                        <button type="button" class="nav-btn" id="caixaNextDay">›</button>
                     </div>
                 </div>
                 <div class="section-header">

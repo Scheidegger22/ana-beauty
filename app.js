@@ -105,6 +105,31 @@ const app = {
             agendaPicker.addEventListener('change', (e) => this.setAgendaDate(e.target.value));
         }
 
+        const caixaPicker = document.getElementById('caixaDatePicker');
+        if (caixaPicker) {
+            caixaPicker.addEventListener('change', (e) => this.setAgendaDate(e.target.value));
+        }
+
+        const caixaPrev = document.getElementById('caixaPrevDay');
+        if (caixaPrev) {
+            caixaPrev.addEventListener('click', () => this.changeAgendaDate(-1));
+        }
+
+        const caixaNext = document.getElementById('caixaNextDay');
+        if (caixaNext) {
+            caixaNext.addEventListener('click', () => this.changeAgendaDate(1));
+        }
+
+        const agendaPrev = document.getElementById('agendaPrevDay');
+        if (agendaPrev) {
+            agendaPrev.addEventListener('click', () => this.changeAgendaDate(-1));
+        }
+
+        const agendaNext = document.getElementById('agendaNextDay');
+        if (agendaNext) {
+            agendaNext.addEventListener('click', () => this.changeAgendaDate(1));
+        }
+
         // Period selector
         document.querySelectorAll('.period-btn').forEach(btn => {
             btn.addEventListener('click', () => this.switchPeriod(btn.dataset.period));
@@ -163,6 +188,19 @@ const app = {
         if (picker) {
             picker.value = this.agendaDataSelecionada;
         }
+    },
+
+    updateCaixaDatePicker() {
+        const picker = document.getElementById('caixaDatePicker');
+        if (picker) {
+            picker.value = this.agendaDataSelecionada;
+        }
+    },
+
+    changeAgendaDate(offset) {
+        const dataAtual = new Date(this.agendaDataSelecionada + 'T00:00:00');
+        dataAtual.setDate(dataAtual.getDate() + offset);
+        this.setAgendaDate(dataAtual.toISOString().split('T')[0]);
     },
 
     // Agenda
@@ -245,6 +283,7 @@ const app = {
             tituloCaixa += dataObj.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
         }
         document.getElementById('caixaTitle').textContent = tituloCaixa;
+        this.updateCaixaDatePicker();
 
         const totalDia = agendamentosDia.reduce((sum, a) => sum + a.valor, 0);
         const recebido = agendamentosDia.filter(a => a.pago === true).reduce((sum, a) => sum + a.valor, 0);
