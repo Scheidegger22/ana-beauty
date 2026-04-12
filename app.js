@@ -1,30 +1,32 @@
-// ANA Beauty - Agenda e Controle de Caixa
-// Design de Sobrancelhas App
-
-let pendingNotifications = 0;
-let dailyNotifications = 0;
-const MAX_NOTIFICATIONS_PER_DAY = 50;
+﻿// ANA Beauty - Agenda e Controle de Caixa
+// Design de Sobrancelhas App - VERSÃO SIMPLIFICADA
 
 const app = {
     // Dados
     clientes: [],
     agendamentos: [],
     atendimentos: [],
-    // Controle de edição
     agendamentoEditandoId: null,
     clienteEditandoId: null,
-    // Data selecionada na agenda (YYYY-MM-DD)
     agendaDataSelecionada: null,
+    notificationDate: null,
+    notificationCount: 0,
+    isSubmitting: false,
+    initialized: false,
 
     // Inicialização
     init() {
+        if (this.initialized) return;
+        this.initialized = true;
+
         this.loadData();
+        this.loadNotificationState();
         this.setupEventListeners();
         this.updateDate();
-        this.agendaDataSelecionada = new Date().toISOString().split('T')[0]; // hoje
+        this.agendaDataSelecionada = new Date().toISOString().split('T')[0];
         this.render();
+        this.requestNotificationPermission();
     },
-
 
     // Carregar dados do localStorage
     loadData() {
@@ -42,6 +44,48 @@ const app = {
         localStorage.setItem('ana_clientes', JSON.stringify(this.clientes));
         localStorage.setItem('ana_agendamentos', JSON.stringify(this.agendamentos));
         localStorage.setItem('ana_atendimentos', JSON.stringify(this.atendimentos));
+        this.saveBackup();
+    },
+
+    saveBackup() {
+        const backup = {
+            timestamp: new Date().toISOString(),
+            clientes: this.clientes,
+            agendamentos: this.agendamentos,
+            atendimentos: this.atendimentos
+        };
+        localStorage.setItem('ana_backup', JSON.stringify(backup));
+    },
+
+    loadNotificationState() {
+        const dataSalva = localStorage.getItem('ana_notificacao_data');
+        const contadorSalvo = localStorage.getItem('ana_notificacao_contador');
+        const hoje = new Date().toISOString().split('T')[0];
+
+        if (dataSalva === hoje) {
+            this.notificationDate = dataSalva;
+            this.notificationCount = parseInt(contadorSalvo, 10) || 0;
+        } else {
+            this.notificationDate = hoje;
+            this.notificationCount = 0;
+            this.saveNotificationState();
+        }
+    },
+
+    saveNotificationState() {
+        localStorage.setItem('ana_notificacao_data', this.notificationDate);
+        localStorage.setItem('ana_notificacao_contador', String(this.notificationCount));
+    },
+
+    requestNotificationPermission() {
+        if (!('Notification' in window)) return;
+        if (Notification.permission === 'default') {
+            Notification.requestPermission().then(permission => {
+                if (permission === 'granted') {
+                    this.saveNotificationState();
+                }
+            });
+        }
     },
 
     // Event Listeners
@@ -55,6 +99,11 @@ const app = {
         document.getElementById('agendamentoForm').addEventListener('submit', (e) => this.handleAgendamentoSubmit(e));
         document.getElementById('clienteForm').addEventListener('submit', (e) => this.handleClienteSubmit(e));
         document.getElementById('finalizarForm').addEventListener('submit', (e) => this.handleFinalizarSubmit(e));
+        
+        const agendaPicker = document.getElementById('agendaDatePicker');
+        if (agendaPicker) {
+            agendaPicker.addEventListener('change', (e) => this.setAgendaDate(e.target.value));
+        }
 
         // Period selector
         document.querySelectorAll('.period-btn').forEach(btn => {
@@ -80,6 +129,12 @@ const app = {
         this.render();
     },
 
+    switchPeriod(period) {
+        document.querySelectorAll('.period-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelector(`[data-period="${period}"]`).classList.add('active');
+        this.renderBalanco();
+    },
+
     // Data atual
     updateDate() {
         const hoje = new Date();
@@ -96,9 +151,18 @@ const app = {
         this.renderBalanco();
     },
 
-    // Retorna data no formato YYYY-MM-DD
-    getDataSelecionada() {
-        return this.agendaDataSelecionada;
+    // Filtro de data
+    setAgendaDate(dateStr) {
+        this.agendaDataSelecionada = dateStr;
+        this.renderAgenda();
+        this.renderCaixa();
+    },
+
+    updateAgendaDatePicker() {
+        const picker = document.getElementById('agendaDatePicker');
+        if (picker) {
+            picker.value = this.agendaDataSelecionada;
+        }
     },
 
     // Agenda
@@ -108,7 +172,7 @@ const app = {
             .filter(a => a.data.startsWith(dataSel) && !a.concluido)
             .sort((a, b) => new Date(a.data) - new Date(b.data));
 
-        // Atualizar título da agenda
+        // Atualizar título
         const dataObj = new Date(dataSel + 'T00:00:00');
         const hoje = new Date();
         hoje.setHours(0,0,0,0);
@@ -128,6 +192,7 @@ const app = {
             titulo += dataObj.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
         }
         document.getElementById('agendaTitle').textContent = titulo;
+        this.updateAgendaDatePicker();
 
         const container = document.getElementById('agendaList');
 
@@ -160,7 +225,7 @@ const app = {
         const dataSel = this.agendaDataSelecionada;
         const agendamentosDia = this.agendamentos.filter(a => a.data.startsWith(dataSel));
 
-        // Título do dia
+        // Título
         const dataObj = new Date(dataSel + 'T00:00:00');
         const hoje = new Date();
         hoje.setHours(0,0,0,0);
@@ -189,7 +254,6 @@ const app = {
         document.getElementById('recebido').textContent = `R$ ${this.formatMoney(recebido)}`;
         document.getElementById('pendente').textContent = `R$ ${this.formatMoney(pendente)}`;
 
-        // Lista
         const container = document.getElementById('caixaList');
         if (agendamentosDia.length === 0) {
             container.innerHTML = `<div class="empty-state"><p>Nenhum atendimento ${tituloCaixa.replace('Atendimentos do ', '').toLowerCase()}</p></div>`;
@@ -237,9 +301,9 @@ const app = {
         `).join('');
     },
 
-    // Balanço - calcula baseado em agendamentos concluídos e pagos
+    // Balanço
     renderBalanco() {
-        const period = document.querySelector('.period-btn.active').dataset.period;
+        const period = document.querySelector('.period-btn.active')?.dataset.period || 'semana';
         const days = period === 'semana' ? 7 : 30;
         const data = [];
 
@@ -248,7 +312,6 @@ const app = {
             date.setDate(date.getDate() - i);
             const dateStr = date.toISOString().split('T')[0];
 
-            // Usar agendamentos concluídos e pagos
             const faturamento = this.agendamentos
                 .filter(a => a.concluido && a.pago && a.data.startsWith(dateStr))
                 .reduce((sum, a) => sum + a.valor, 0);
@@ -257,7 +320,6 @@ const app = {
         }
 
         const totalFaturamento = data.reduce((sum, d) => sum + d.faturamento, 0);
-        // Clientes atendidos = agendamentos concluídos no período
         const clientesAtendidos = this.agendamentos.filter(a => {
             const date = new Date(a.data);
             const cutoff = new Date();
@@ -273,7 +335,7 @@ const app = {
         this.drawChart(data);
     },
 
-    // Gráfico simples
+    // Gráfico
     drawChart(data) {
         const canvas = document.getElementById('grafico');
         const ctx = canvas.getContext('2d');
@@ -282,7 +344,7 @@ const app = {
 
         ctx.clearRect(0, 0, width, height);
 
-        if (data.length === 0) {
+        if (data.length === 0 || data.every(d => d.faturamento === 0)) {
             ctx.fillStyle = '#999';
             ctx.font = '14px sans-serif';
             ctx.textAlign = 'center';
@@ -296,39 +358,20 @@ const app = {
         const chartHeight = height - padding * 2;
         const barWidth = chartWidth / data.length - 4;
 
-        // Eixos
-        ctx.strokeStyle = '#e0e0e0';
-        ctx.beginPath();
-        ctx.moveTo(padding, padding);
-        ctx.lineTo(padding, height - padding);
-        ctx.lineTo(width - padding, height - padding);
-        ctx.stroke();
-
-        // Barras
         data.forEach((d, i) => {
-            const barHeight = (d.faturamento / maxValue) * chartHeight;
             const x = padding + i * (chartWidth / data.length) + 2;
+            const barHeight = (d.faturamento / maxValue) * chartHeight;
             const y = height - padding - barHeight;
 
-            ctx.fillStyle = d.faturamento > 0 ? '#ff6b9d' : '#e0e0e0';
-            ctx.fillRect(x, y, barWidth - 4, barHeight);
+            ctx.fillStyle = '#4CAF50';
+            ctx.fillRect(x, y, barWidth, barHeight);
 
-            // Labels de data (apenas alguns)
-            if (i % Math.ceil(data.length / 7) === 0) {
-                ctx.fillStyle = '#666';
-                ctx.font = '10px sans-serif';
-                ctx.textAlign = 'center';
-                const date = new Date(d.data);
-                ctx.fillText(date.getDate() + '/' + (date.getMonth() + 1), x + barWidth / 2, height - padding + 15);
-            }
+            ctx.fillStyle = '#333';
+            ctx.font = '12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`R$ ${this.formatMoney(d.faturamento)}`, x + barWidth / 2, y - 5);
 
-            // Labels de valor
-            if (d.faturamento > 0) {
-                ctx.fillStyle = '#333';
-                ctx.font = 'bold 10px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('R$' + this.formatMoney(d.faturamento), x + barWidth / 2, y - 5);
-            }
+            ctx.fillText(d.data.split('-').slice(1).join('/'), x + barWidth / 2, height - padding + 15);
         });
     },
 
@@ -342,11 +385,20 @@ const app = {
         return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     },
 
-    // CRUD Clientes
+    formatDate(datetime) {
+        const date = new Date(datetime);
+        return date.toLocaleDateString('pt-BR');
+    },
+
+    generateId() {
+        return '_' + Math.random().toString(36).substr(2, 9);
+    },
+
+    // Clientes
     addCliente() {
-        this.clienteEditandoId = null;
+        document.getElementById('clienteFormTitle').textContent = 'Novo Cliente';
         document.getElementById('clienteForm').reset();
-        document.querySelector('#clienteModal h3').textContent = 'Novo Cliente';
+        this.clienteEditandoId = null;
         document.getElementById('clienteModal').classList.add('active');
         document.getElementById('clienteNome').focus();
     },
@@ -355,200 +407,175 @@ const app = {
         const cliente = this.clientes.find(c => c.id === id);
         if (!cliente) return;
 
-        this.clienteEditandoId = id;
-        document.getElementById('clienteForm').reset();
-        document.querySelector('#clienteModal h3').textContent = 'Editar Cliente';
+        document.getElementById('clienteFormTitle').textContent = 'Editar Cliente';
         document.getElementById('clienteNome').value = cliente.nome;
         document.getElementById('clienteTelefone').value = cliente.telefone || '';
+        document.getElementById('clienteObservacoes').value = cliente.observacoes || '';
+
+        this.clienteEditandoId = id;
         document.getElementById('clienteModal').classList.add('active');
     },
 
     handleClienteSubmit(e) {
         e.preventDefault();
+        
+        if (this.isSubmitting) return;
+        this.isSubmitting = true;
 
         const nome = document.getElementById('clienteNome').value.trim();
         const telefone = document.getElementById('clienteTelefone').value.trim();
+        const observacoes = document.getElementById('clienteObservacoes').value.trim();
 
-        if (!nome) return alert('Nome é obrigatório');
+        if (!nome) {
+            alert('Nome é obrigatório');
+            this.isSubmitting = false;
+            return;
+        }
 
         if (this.clienteEditandoId) {
-            // Editar cliente existente
             const cliente = this.clientes.find(c => c.id === this.clienteEditandoId);
             if (cliente) {
                 cliente.nome = nome;
                 cliente.telefone = telefone;
+                cliente.observacoes = observacoes;
             }
         } else {
-            // Criar novo cliente
             this.clientes.push({
-                id: Date.now().toString(),
+                id: this.generateId(),
                 nome,
                 telefone,
+                observacoes,
                 criadoEm: new Date().toISOString()
             });
         }
 
+        this.clienteEditandoId = null;
         this.saveData();
-        this.renderClientes();
         this.closeModal('clienteModal');
+        this.renderClientes();
+        this.isSubmitting = false;
     },
 
     deleteCliente(id) {
-        if (!confirm('Tem certeza que deseja excluir este cliente?')) return;
+        if (!confirm('Deletar este cliente?')) return;
 
         this.clientes = this.clientes.filter(c => c.id !== id);
+        this.agendamentos = this.agendamentos.filter(a => a.clienteId !== id);
+        this.atendimentos = this.atendimentos.filter(a => a.clienteId !== id);
+
         this.saveData();
-        this.renderClientes();
+        this.render();
     },
 
-    // WhatsApp
     whatsappCliente(telefone, nome) {
-        // Remover caracteres não numéricos
-        const telLimpo = telefone.replace(/\D/g, '');
-        const mensagem = encodeURIComponent(`Olá ${nome}! Tudo bem? Estou entrando em contato sobre seu atendimento.`);
-        const waLink = `https://wa.me/55${telLimpo}?text=${mensagem}`;
-        window.open(waLink, '_blank');
+        const msg = `Olá ${nome}, tudo bem? 😊`;
+        const url = `https://wa.me/55${telefone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
     },
 
-    // CRUD Agendamentos
+    // Agendamentos
     addAgendamento() {
-        if (this.clientes.length === 0) {
-            alert(' Cadastre pelo menos um cliente primeiro!');
-            this.switchTab('clientes');
-            return;
-        }
-
-        this.agendamentoEditandoId = null;
+        document.getElementById('agendamentoFormTitle').textContent = 'Novo Agendamento';
         document.getElementById('agendamentoForm').reset();
-        document.querySelector('#agendamentoModal h3').textContent = 'Novo Agendamento';
-
-        const now = new Date();
-        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-        document.getElementById('agendamentoData').value = now.toISOString().slice(0, 16);
-
-        // Preencher select
-        const select = document.getElementById('clienteSelect');
-        select.innerHTML = this.clientes.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
-
+        this.agendamentoEditandoId = null;
+        
+        // Preencher select de clientes
+        const clienteSelect = document.getElementById('agendamentoCliente');
+        clienteSelect.innerHTML = '<option value="">Selecione um cliente</option>';
+        this.clientes.forEach(cliente => {
+            const option = document.createElement('option');
+            option.value = cliente.id;
+            option.textContent = cliente.nome;
+            clienteSelect.appendChild(option);
+        });
+        
+        // Definir data e hora para agora
+        const agora = new Date();
+        const dataParte = agora.toISOString().split('T')[0];
+        const horaParte = agora.toTimeString().slice(0, 5);
+        document.getElementById('agendamentoData').value = dataParte;
+        document.getElementById('agendamentoHora').value = horaParte;
+        
         document.getElementById('agendamentoModal').classList.add('active');
-        document.getElementById('clienteSelect').focus();
     },
 
     editarAgendamento(id) {
-        const ag = this.agendamentos.find(a => a.id === id);
-        if (!ag) return;
+        const agendamento = this.agendamentos.find(a => a.id === id);
+        if (!agendamento) return;
+
+        document.getElementById('agendamentoFormTitle').textContent = 'Editar Agendamento';
+        
+        // Preencher select de clientes
+        const clienteSelect = document.getElementById('agendamentoCliente');
+        clienteSelect.innerHTML = '<option value="">Selecione um cliente</option>';
+        this.clientes.forEach(cliente => {
+            const option = document.createElement('option');
+            option.value = cliente.id;
+            option.textContent = cliente.nome;
+            if (cliente.id === agendamento.clienteId) option.selected = true;
+            clienteSelect.appendChild(option);
+        });
+        
+        document.getElementById('agendamentoData').value = agendamento.data.slice(0, 10);
+        document.getElementById('agendamentoHora').value = agendamento.data.slice(11, 16);
+        document.getElementById('agendamentoServico').value = agendamento.servico;
+        document.getElementById('agendamentoCategoria').value = agendamento.categoria || '';
+        document.getElementById('agendamentoValor').value = agendamento.valor;
 
         this.agendamentoEditandoId = id;
-        document.getElementById('agendamentoForm').reset();
-        document.querySelector('#agendamentoModal h3').textContent = 'Editar Agendamento';
-
-        // Preencher formulário
-        document.getElementById('clienteSelect').value = ag.clienteId;
-        document.getElementById('agendamentoData').value = ag.data;
-        document.getElementById('servico').value = ag.servico;
-        document.getElementById('categoria').value = ag.categoria || '';
-        document.getElementById('valor').value = ag.valor;
-
         document.getElementById('agendamentoModal').classList.add('active');
     },
 
     handleAgendamentoSubmit(e) {
         e.preventDefault();
+        
+        if (this.isSubmitting) return;
+        this.isSubmitting = true;
 
-        const clienteId = document.getElementById('clienteSelect').value;
+        const clienteId = document.getElementById('agendamentoCliente').value;
         const data = document.getElementById('agendamentoData').value;
-        const servico = document.getElementById('servico').value.trim();
-        const valor = parseFloat(document.getElementById('valor').value) || 0;
+        const hora = document.getElementById('agendamentoHora').value;
+        const servico = document.getElementById('agendamentoServico').value.trim();
+        const categoria = document.getElementById('agendamentoCategoria').value.trim();
+        const valor = parseFloat(document.getElementById('agendamentoValor').value);
 
-        if (!clienteId || !data || !servico || valor <= 0) {
-            alert('Preencha todos os campos corretamente');
+        if (!clienteId || !data || !hora || !servico || !valor) {
+            alert('Preencha todos os campos obrigatórios');
+            this.isSubmitting = false;
             return;
         }
 
-        // Verificar conflito de horário (ignorar o próprio agendamento se for edição)
-        const conflito = this.agendamentos.find(a =>
-            a.data === data &&
-            !a.concluido &&
-            a.id !== this.agendamentoEditandoId
-        );
-        if (conflito) {
-            alert('Já existe um agendamento neste horário!');
-            return;
-        }
+        const dataHora = `${data}T${hora}`;
 
         if (this.agendamentoEditandoId) {
-            // Editar agendamento existente
-            const ag = this.agendamentos.find(a => a.id === this.agendamentoEditandoId);
-            if (ag) {
-                ag.clienteId = clienteId;
-                ag.data = data;
-                ag.servico = servico;
-                ag.categoria = document.getElementById('categoria').value;
-                ag.valor = valor;
+            const agendamento = this.agendamentos.find(a => a.id === this.agendamentoEditandoId);
+            if (agendamento) {
+                agendamento.clienteId = clienteId;
+                agendamento.data = dataHora;
+                agendamento.servico = servico;
+                agendamento.categoria = categoria;
+                agendamento.valor = valor;
             }
         } else {
-            // Criar novo agendamento
             this.agendamentos.push({
-                id: Date.now().toString(),
+                id: this.generateId(),
                 clienteId,
-                data,
+                data: dataHora,
                 servico,
-                categoria: document.getElementById('categoria').value,
+                categoria,
                 valor,
-                pago: false,
                 concluido: false,
+                pago: false,
                 criadoEm: new Date().toISOString()
             });
+            this.scheduleNewAppointmentNotifications({servico, categoria});
         }
 
+        this.agendamentoEditandoId = null;
         this.saveData();
-        this.render();
         this.closeModal('agendamentoModal');
-
-        // Agendar notificações para o agendamento (novo ou editado)
-        const agendamento = this.agendamentos.find(a => a.id === (this.agendamentoEditandoId || Date.now().toString()));
-        if (agendamento) {
-            setTimeout(() => {
-    this.scheduleNewAppointmentNotifications(agendamento);
-}, 1000);
-        }
-    },
-
-    // Finalizar atendimento
-    finalizarAtendimento(agendamentoId) {
-        const ag = this.agendamentos.find(a => a.id === agendamentoId);
-        if (!ag) return;
-
-        const cliente = this.clientes.find(c => c.id === ag.clienteId);
-
-        document.getElementById('finalizarInfo').innerHTML = `
-            <p><strong>Cliente:</strong> ${cliente ? cliente.nome : 'N/A'}</p>
-            <p><strong>Serviço:</strong> ${ag.servico}</p>
-            <p><strong>Valor:</strong> R$ ${this.formatMoney(ag.valor)}</p>
-        `;
-        document.getElementById('finalizarId').value = agendamentoId;
-        document.getElementById('finalizarModal').classList.add('active');
-    },
-
-    handleFinalizarSubmit(e) {
-        e.preventDefault();
-
-        const id = document.getElementById('finalizarId').value;
-        const pago = document.getElementById('formaPagamento').value === 'avista';
-
-        const agendamento = this.agendamentos.find(a => a.id === id);
-        if (agendamento) {
-            agendamento.concluido = true;
-            agendamento.pago = pago;
-            agendamento.finalizadoEm = new Date().toISOString();
-
-            // Mover para atendimentos para o histórico
-            this.atendimentos.push({...agendamento});
-
-            this.saveData();
-            this.render();
-            this.closeModal('finalizarModal');
-        }
+        this.render();
+        this.isSubmitting = false;
     },
 
     cancelarAgendamento(id) {
@@ -559,107 +586,157 @@ const app = {
         this.render();
     },
 
-    // Marcar como pago
+    finalizarAtendimento(id) {
+        const agendamento = this.agendamentos.find(a => a.id === id);
+        if (!agendamento) return;
+
+        document.getElementById('finalizarAgendamentoId').value = id;
+        document.getElementById('finalizarServico').textContent = agendamento.servico;
+        document.getElementById('finalizarValor').textContent = `R$ ${this.formatMoney(agendamento.valor)}`;
+        document.getElementById('pagamentoSim').checked = false;
+        document.getElementById('pagamentoNao').checked = true;
+
+        document.getElementById('finalizarModal').classList.add('active');
+    },
+
+    handleFinalizarSubmit(e) {
+        e.preventDefault();
+        
+        if (this.isSubmitting) return;
+        this.isSubmitting = true;
+
+        const id = document.getElementById('finalizarAgendamentoId').value;
+        const pago = document.getElementById('pagamentoSim').checked;
+
+        const agendamento = this.agendamentos.find(a => a.id === id);
+        if (agendamento) {
+            agendamento.concluido = true;
+            agendamento.pago = pago;
+            agendamento.finalizadoEm = new Date().toISOString();
+
+            this.atendimentos.push({...agendamento});
+        }
+
+        this.saveData();
+        this.closeModal('finalizarModal');
+        this.render();
+        this.isSubmitting = false;
+    },
+
     marcarComoPago(id) {
         const agendamento = this.agendamentos.find(a => a.id === id);
-        if (agendamento && agendamento.concluido) {
+        if (agendamento) {
             agendamento.pago = true;
-
-            // Atualizar também o registro em atendimentos
-            const atendimento = this.atendimentos.find(a => a.id === id);
-            if (atendimento) {
-                atendimento.pago = true;
-            }
-
             this.saveData();
-            this.renderCaixa();
-            this.renderBalanco();
-            alert('✅ Pagamento registrado!');
+            this.render();
         }
     },
 
-    // Utilitários
-    closeModal(modalId) {
-        document.getElementById(modalId).classList.remove('active');
+    scheduleNewAppointmentNotifications(agendamento) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+        const hoje = new Date().toISOString().split('T')[0];
+        if (this.notificationDate !== hoje) {
+            this.notificationDate = hoje;
+            this.notificationCount = 0;
+        }
+        if (this.notificationCount >= 50) return;
+
+        const titulo = 'Agendamento registrado';
+        const corpo = `${agendamento.servico} ${agendamento.categoria ? `(${agendamento.categoria})` : ''}`;
+
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+            navigator.serviceWorker.ready.then(reg => {
+                reg.showNotification(titulo, {
+                    body: corpo,
+                    icon: 'icon-192.png',
+                    badge: 'icon-192.png'
+                });
+            });
+        }
+
+        this.notificationCount += 1;
+        this.saveNotificationState();
     },
 
-    // Navegação da Agenda
-    agendaHoje() {
-        this.agendaDataSelecionada = new Date().toISOString().split('T')[0];
-        this.renderAgenda();
-        this.renderCaixa();
+    // Exportar e Importar dados
+    exportData() {
+        const backup = {
+            timestamp: new Date().toISOString(),
+            clientes: this.clientes,
+            agendamentos: this.agendamentos,
+            atendimentos: this.atendimentos
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `ana-beauty-backup-${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     },
 
-    agendaDiaAnterior() {
-        const data = new Date(this.agendaDataSelecionada + 'T00:00:00');
-        data.setDate(data.getDate() - 1);
-        this.agendaDataSelecionada = data.toISOString().split('T')[0];
-        this.renderAgenda();
-        this.renderCaixa();
+    openImportDialog() {
+        const input = document.getElementById('importDataFile');
+        if (input) {
+            input.value = '';
+            input.click();
+        }
     },
 
-    agendaDiaSeguinte() {
-        const data = new Date(this.agendaDataSelecionada + 'T00:00:00');
-        data.setDate(data.getDate() + 1);
-        this.agendaDataSelecionada = data.toISOString().split('T')[0];
-        this.renderAgenda();
-        this.renderCaixa();
-    },
-
-    // Navegação da Caixa (compartilha mesma data da agenda)
-    caixaHoje() {
-        this.agendaDataSelecionada = new Date().toISOString().split('T')[0];
-        this.renderCaixa();
-        this.renderAgenda();
-    },
-
-    caixaDiaAnterior() {
-        const data = new Date(this.agendaDataSelecionada + 'T00:00:00');
-        data.setDate(data.getDate() - 1);
-        this.agendaDataSelecionada = data.toISOString().split('T')[0];
-        this.renderCaixa();
-        this.renderAgenda();
-    },
-
-    caixaDiaSeguinte() {
-        const data = new Date(this.agendaDataSelecionada + 'T00:00:00');
-        data.setDate(data.getDate() + 1);
-        this.agendaDataSelecionada = data.toISOString().split('T')[0];
-        this.renderCaixa();
-        this.renderAgenda();
-    },
-
-    switchPeriod(period) {
-        document.querySelectorAll('.period-btn').forEach(btn => btn.classList.remove('active'));
-        document.querySelector(`[data-period="${period}"]`).classList.add('active');
-        this.renderBalanco();
+    handleImportFile(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const data = JSON.parse(reader.result);
+                if (!data || !data.clientes || !data.agendamentos || !data.atendimentos) {
+                    throw new Error('Arquivo inválido');
+                }
+                if (!confirm('Importar os dados deste arquivo irá substituir os dados atuais. Continuar?')) {
+                    return;
+                }
+                this.clientes = data.clientes;
+                this.agendamentos = data.agendamentos;
+                this.atendimentos = data.atendimentos;
+                this.saveData();
+                this.render();
+                alert('Dados importados com sucesso!');
+            } catch (error) {
+                alert('Não foi possível importar o arquivo: ' + error.message);
+            }
+        };
+        reader.readAsText(file);
     },
 
     // Limpar todos os dados
     limparTudo() {
-        if (!confirm('⚠️ Tem certeza? Isso vai apagar TODOS os dados (clientes, agendamentos e histórico). Essa ação não pode ser desfeita.')) {
-            return;
-        }
-
-        if (!confirm('🔄 Confirmar: Digite "LIMPAR" para prosseguir:')) {
-            return;
-        }
-
-        // Simples confirmação extra
-        const input = prompt('Digite "LIMPAR" para confirmar:');
-        if (input !== 'LIMPAR') {
-            alert('Cancelado.');
-            return;
-        }
+        if (!confirm('Tem certeza? Isto vai deletar TODOS os dados da aplicação!')) return;
+        if (!confirm('Clique novamente para confirmar')) return;
 
         this.clientes = [];
         this.agendamentos = [];
         this.atendimentos = [];
+        localStorage.clear();
         this.saveData();
         this.render();
-        alert('✅ Todos os dados foram apagados!');
+        alert('Todos os dados foram deletados!');
+    },
+
+    // Modais
+    closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.remove('active');
+        }
+        document.body.classList.remove('locked');
     }
 };
 
 // Inicializar quando DOM estiver pronto
-document.addEventListener('DOMContentLoaded', () => app.init());
+document.addEventListener('DOMContentLoaded', () => {
+    app.init();
+});

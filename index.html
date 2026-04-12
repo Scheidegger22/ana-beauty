@@ -17,10 +17,6 @@
         <header class="header">
             <div class="header-top">
                 <h1>ANA Beauty</h1>
-                <div class="header-actions">
-                    <button class="icon-btn" id="themeToggleBtn" onclick="app.toggleTheme()" aria-label="Alternar tema">🌙</button>
-                    <button class="icon-btn" id="authBtn" onclick="app.handleAuthClick()" aria-label="Login">🔒</button>
-                </div>
             </div>
             <p class="date" id="currentDate"></p>
         </header>
@@ -41,11 +37,7 @@
                     <h2 id="agendaTitle">Agenda de Hoje</h2>
                     <button class="btn-primary" onclick="app.addAgendamento()">+ Novo</button>
                 </div>
-                <div class="agenda-nav" style="display:flex; justify-content:center; gap:10px; margin-bottom:20px; align-items:center;">
-                    <button class="btn-secondary" onclick="app.agendaDiaAnterior()">◀ Anterior</button>
-                    <button class="btn-secondary" onclick="app.agendaHoje()">Hoje</button>
-                    <button class="btn-secondary" onclick="app.agendaDiaSeguinte()">Seguinte ▶</button>
-                </div>
+
                 <div class="agenda-filter">
                     <label for="agendaDatePicker">Filtrar data:</label>
                     <input type="date" id="agendaDatePicker">
@@ -55,11 +47,7 @@
 
             <!-- Caixa Tab -->
             <section id="caixa" class="tab-pane">
-                <div class="agenda-nav" style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; align-items:center;">
-                    <button class="btn-secondary" onclick="app.caixaDiaAnterior()">◀ Anterior</button>
-                    <button class="btn-secondary" onclick="app.caixaHoje()">Hoje</button>
-                    <button class="btn-secondary" onclick="app.caixaDiaSeguinte()">Seguinte ▶</button>
-                </div>
+
                 <div class="caixa-summary">
                     <div class="summary-card">
                         <span class="label">Total Dia</span>
@@ -126,23 +114,29 @@
     <!-- Modal para Agendamento -->
     <div class="modal" id="agendamentoModal">
         <div class="modal-content">
-            <h3>Novo Agendamento</h3>
+            <h3 id="agendamentoFormTitle">Novo Agendamento</h3>
             <form id="agendamentoForm">
                 <div class="form-group">
                     <label>Cliente</label>
-                    <select id="clienteSelect" required></select>
+                    <select id="agendamentoCliente" required>
+                        <option value="">Selecione um cliente</option>
+                    </select>
                 </div>
                 <div class="form-group">
-                    <label>Data e Hora</label>
-                    <input type="datetime-local" id="agendamentoData" required>
+                    <label>Data</label>
+                    <input type="date" id="agendamentoData" required>
+                </div>
+                <div class="form-group">
+                    <label>Hora</label>
+                    <input type="time" id="agendamentoHora" required>
                 </div>
                 <div class="form-group">
                     <label>Serviço</label>
-                    <input type="text" id="servico" placeholder="Ex: Design de sobrancelhas" required>
+                    <input type="text" id="agendamentoServico" placeholder="Ex: Design de sobrancelhas" required>
                 </div>
                 <div class="form-group">
                     <label>Categoria</label>
-                    <select id="categoria" required>
+                    <select id="agendamentoCategoria" required>
                         <option value="">Selecione uma categoria</option>
                         <option value="henna">Henna</option>
                         <option value="limpeza">Limpeza de pele</option>
@@ -153,7 +147,7 @@
                 </div>
                 <div class="form-group">
                     <label>Valor (R$)</label>
-                    <input type="number" id="valor" step="0.01" min="0" placeholder="0,00" required>
+                    <input type="number" id="agendamentoValor" step="0.01" min="0" placeholder="0,00" required>
                 </div>
                 <div class="form-actions">
                     <button type="button" class="btn-secondary" onclick="app.closeModal('agendamentoModal')">Cancelar</button>
@@ -166,7 +160,7 @@
     <!-- Modal para Cliente -->
     <div class="modal" id="clienteModal">
         <div class="modal-content">
-            <h3>Novo Cliente</h3>
+            <h3 id="clienteFormTitle">Novo Cliente</h3>
             <form id="clienteForm">
                 <div class="form-group">
                     <label>Nome</label>
@@ -175,6 +169,10 @@
                 <div class="form-group">
                     <label>Telefone (WhatsApp)</label>
                     <input type="tel" id="clienteTelefone" placeholder="(00) 99999-9999">
+                </div>
+                <div class="form-group">
+                    <label>Observações</label>
+                    <textarea id="clienteObservacoes" rows="3"></textarea>
                 </div>
                 <div class="form-actions">
                     <button type="button" class="btn-secondary" onclick="app.closeModal('clienteModal')">Cancelar</button>
@@ -188,15 +186,22 @@
     <div class="modal" id="finalizarModal">
         <div class="modal-content">
             <h3>Finalizar Atendimento</h3>
-            <div id="finalizarInfo"></div>
             <form id="finalizarForm">
-                <input type="hidden" id="finalizarId">
+                <input type="hidden" id="finalizarAgendamentoId">
                 <div class="form-group">
-                    <label>Forma de Pagamento</label>
-                    <select id="formaPagamento" required>
-                        <option value="avista">Pago na hora (à vista)</option>
-                        <option value="pendente">Ficar para pagar depois</option>
-                    </select>
+                    <label>Serviço</label>
+                    <p id="finalizarServico" style="font-weight: bold;"></p>
+                </div>
+                <div class="form-group">
+                    <label>Valor</label>
+                    <p id="finalizarValor" style="font-weight: bold;"></p>
+                </div>
+                <div class="form-group">
+                    <label>Pagamento</label>
+                    <div class="payment-options">
+                        <label class="payment-option"><input type="radio" id="pagamentoSim" name="pagamento" value="sim"> Pago</label>
+                        <label class="payment-option"><input type="radio" id="pagamentoNao" name="pagamento" value="nao" checked> Pendente</label>
+                    </div>
                 </div>
                 <div class="form-actions">
                     <button type="button" class="btn-secondary" onclick="app.closeModal('finalizarModal')">Cancelar</button>
@@ -206,22 +211,7 @@
         </div>
     </div>
 
-    <!-- Modal para Login/Senha -->
-    <div class="modal" id="loginModal">
-        <div class="modal-content">
-            <h3 id="loginModalTitle">Entrar</h3>
-            <form id="loginForm">
-                <div class="form-group">
-                    <label id="loginLabel">Senha</label>
-                    <input type="password" id="loginSenha" required autocomplete="current-password">
-                </div>
-                <div class="form-actions">
-                    <button type="button" class="btn-secondary" id="loginCancelBtn" onclick="app.closeModal('loginModal')">Cancelar</button>
-                    <button type="submit" class="btn-primary" id="loginSubmitBtn">Confirmar</button>
-                </div>
-            </form>
-        </div>
-    </div>
+
 
     <script src="app.js"></script>
     <script>
