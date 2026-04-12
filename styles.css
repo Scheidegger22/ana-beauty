@@ -506,6 +506,7 @@ body.locked .modal.active {
 #grafico {
     width: 100%;
     height: 200px;
+    min-height: 200px;
     border: 1px solid var(--border);
     border-radius: 8px;
     max-width: 100%;
